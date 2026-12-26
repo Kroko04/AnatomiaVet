@@ -1,0 +1,66 @@
+name: Crear Release AnatoVet
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Número de versión (ej: v1.0, v1.1, v2.0)"
+        required: true
+        default: "v1.0"
+        type: string
+      notes:
+        description: "Qué ha cambiado en esta versión (opcional)"
+        required: false
+        default: ""
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Preparar paquete ZIP de la versión
+        id: prep
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.version }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          # Asegurar prefijo v y sin espacios
+          TAG="$(echo "$TAG" | tr -d ' ')"
+          case "$TAG" in
+            v*) ;;
+            *) TAG="v$TAG" ;;
+          esac
+          ZIP_NAME="AnatoVet-${TAG}.zip"
+          zip -r "$ZIP_NAME" index.html manifest.json sw.js icon.svg icon-192.png icon-512.png img/
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "zip=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CUSTOM_NOTES: ${{ inputs.notes }}
+        run: |
+          TAG="${{ steps.prep.outputs.tag }}"
+          ZIP_NAME="${{ steps.prep.outputs.zip }}"
+          if [ -n "$CUSTOM_NOTES" ]; then
+            gh release create "$TAG" "$ZIP_NAME" \
+              --title "AnatoVet $TAG" \
+              --notes "$CUSTOM_NOTES"
+          else
+            gh release create "$TAG" "$ZIP_NAME" \
+              --title "AnatoVet $TAG" \
+              --generate-notes
+          fi
