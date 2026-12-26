@@ -1,7 +1,7 @@
 {
   "name": "AnatoVet · Estudio Interactivo",
   "short_name": "AnatoVet",
-  "description": "App ligera de repaso interactivo de Anatomía Veterinaria con mapas, test, desarrollo y banco de fallos.",
+  "description": "App ligera de repaso interactivo de Anatomía Veterinaria con láminas realistas, mapas, test, desarrollo y banco de fallos.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
